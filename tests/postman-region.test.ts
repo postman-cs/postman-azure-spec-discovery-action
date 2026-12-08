@@ -200,8 +200,7 @@ describe('Azure spec discovery postman-region routing and conflict safety', () =
     });
 
     const d = stubDeps();
-    const previousCwd = process.cwd();
-    process.chdir(tempDir);
+    const cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(tempDir);
     try {
       await runCli(['--subscription-id', 'sub-1', '--repo-root', tempDir], {
         env: {
@@ -213,7 +212,7 @@ describe('Azure spec discovery postman-region routing and conflict safety', () =
         dependencies: d
       });
     } finally {
-      process.chdir(previousCwd);
+      cwdSpy.mockRestore();
     }
     expect(cliUrls).toEqual(['https://iapub.eu.postman.co/api/sessions/current']);
   });
