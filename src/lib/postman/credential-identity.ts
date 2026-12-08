@@ -41,8 +41,10 @@ export interface ResolveSessionIdentityOptions {
  */
 export type SessionResolutionFailure = 'auth' | 'unavailable';
 
+import { POSTMAN_ENDPOINTS } from '@postman-cs/automation-core';
+
 const sessionPath = '/api/sessions/current';
-const DEFAULT_IAPUB_BASE_URL = 'https://iapub.postman.co';
+const DEFAULT_IAPUB_BASE_URL = POSTMAN_ENDPOINTS.prod.us.iapubBaseUrl;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -200,14 +202,15 @@ export async function resolveSessionIdentity(
  */
 export async function resolveTelemetryAccountType(
   accessToken: string | undefined,
-  fetchImpl?: typeof fetch
+  fetchImpl?: typeof fetch,
+  iapubBaseUrl: string = DEFAULT_IAPUB_BASE_URL
 ): Promise<string | undefined> {
   const token = String(accessToken || '').trim();
   if (!token) {
     return undefined;
   }
   const identity = await resolveSessionIdentity({
-    iapubBaseUrl: DEFAULT_IAPUB_BASE_URL,
+    iapubBaseUrl,
     accessToken: token,
     ...(fetchImpl ? { fetchImpl } : {})
   }).catch(() => undefined);

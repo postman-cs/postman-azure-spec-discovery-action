@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 
-import { actionSink, createLogger, createTelemetryContext } from '@postman-cs/automation-core';
+import { actionSink, createLogger, createTelemetryContext, parsePostmanRegion } from '@postman-cs/automation-core';
 
 import { resolveActionVersion } from './action-version.js';
 import {
@@ -24,7 +24,7 @@ import { ApiCenterSdkClient } from './lib/azure/api-center-client.js';
 import { formatUserSafeError, sanitizeLogMessage } from './lib/logging/sanitize.js';
 import { prepareTelemetryCredentials, resolveTelemetryTeamId } from './lib/postman/telemetry-credentials.js';
 import { writeFileWithinRoot } from './lib/utils/resolve-path-within-root.js';
-import { defaultWriteSpecFile, execute, resolveInputs, type AzureDependencies, type ReporterLike } from './runtime.js';
+import { defaultWriteSpecFile, execute, getInput, resolveInputs, type AzureDependencies, type ReporterLike } from './runtime.js';
 
 interface CliConfig {
   inputEnv: NodeJS.ProcessEnv;
@@ -100,6 +100,7 @@ const CLI_INPUT_NAMES = [
   'max-attempts',
   'postman-api-key',
   'postman-access-token',
+  'postman-region',
   'enable-logic-apps-list-swagger',
   'require-logic-apps-native-swagger',
   'enable-app-service-scm-spec-fetch',
@@ -309,19 +310,24 @@ export async function runCli(
     logger: reporter
   });
   telemetry.setTeamId(resolveTelemetryTeamId(config.inputEnv));
-  const postmanApiKey = config.inputEnv.INPUT_POSTMAN_API_KEY ?? env.POSTMAN_API_KEY;
-  const postmanAccessToken = config.inputEnv.INPUT_POSTMAN_ACCESS_TOKEN ?? env.POSTMAN_ACCESS_TOKEN;
-  logger.addSecret(postmanApiKey);
-  logger.addSecret(postmanAccessToken);
-  const { accountType } = await logger.phase('prepare-telemetry-credentials', async () =>
-    prepareTelemetryCredentials({
-      postmanApiKey,
-      postmanAccessToken,
-      onToken: (token) => logger.addSecret(token),
-      onWarning: (message) => reporter.warning(message)
-    })
-  );
+  let accountType: string | undefined;
   try {
+    const postmanApiKey = getInput('postman-api-key', config.inputEnv) ?? env.POSTMAN_API_KEY;
+    const postmanAccessToken =
+      getInput('postman-access-token', config.inputEnv) ?? env.POSTMAN_ACCESS_TOKEN;
+    const postmanRegion = parsePostmanRegion(getInput('postman-region', config.inputEnv));
+    logger.addSecret(postmanApiKey);
+    logger.addSecret(postmanAccessToken);
+    const prepared = await logger.phase('prepare-telemetry-credentials', async () =>
+      prepareTelemetryCredentials({
+        postmanApiKey,
+        postmanAccessToken,
+        postmanRegion,
+        onToken: (token) => logger.addSecret(token),
+        onWarning: (message) => reporter.warning(message)
+      })
+    );
+    accountType = prepared.accountType;
     const sdkOptions = { requestTimeoutMs: inputs.requestTimeoutMs, maxAttempts: inputs.maxAttempts };
     const injected = runtime.dependencies;
     const credential = injected ? undefined : createAzureCredential();

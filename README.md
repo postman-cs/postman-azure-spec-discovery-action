@@ -131,6 +131,7 @@ The CLI exposes every action input as a `--kebab-case` flag plus CLI-only flags 
 | `output-dir` | Directory under the repository root where generated specs are written. | no | `discovered-specs` |
 | `postman-api-key` | Optional service-account PMAK used to mint or re-mint a postman-access-token for telemetry enrichment (account_type). Not used for any Azure or Postman asset operation. | no | n/a |
 | `postman-access-token` | Optional Postman service-account access token, used only to enrich anonymous telemetry with the session account_type. When omitted, postman-api-key alone can mint one for the same purpose. Not used for any Azure or Postman asset operation. | no | n/a |
+| `postman-region` | Optional Postman cloud region (us or eu) used for telemetry credential calls. Defaults to us. | no | `us` |
 | `enable-logic-apps-list-swagger` | Opt-in Consumption Logic Apps native listSwagger POST. Default false. When denied or capability-absent, falls back to Reader-only Request-trigger synthesis unless require-logic-apps-native-swagger is true. | no | `false` |
 | `require-logic-apps-native-swagger` | When true with enable-logic-apps-list-swagger, a permanent malformed native listSwagger response fails instead of silently synthesizing. Default false. | no | `false` |
 | `enable-app-service-scm-spec-fetch` | Opt-in retrieval of App Service aiIntegration.ApiSpecPath bytes through the site SCM/VFS endpoint. Default false. Metadata is still surfaced when the path is present. | no | `false` |

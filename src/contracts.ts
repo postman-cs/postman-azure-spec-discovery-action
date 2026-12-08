@@ -234,6 +234,11 @@ export const actionContract: AzureSpecDiscoveryActionContract = {
       required: false,
       default: ''
     },
+    'postman-region': {
+      description: 'Optional Postman cloud region (us or eu) used for telemetry credential calls. Defaults to us.',
+      required: false,
+      default: 'us'
+    },
     'enable-logic-apps-list-swagger': {
       description:
         'Opt-in Consumption Logic Apps native listSwagger POST. Default false. When denied or capability-absent, falls back to Reader-only Request-trigger synthesis unless require-logic-apps-native-swagger is true.',

@@ -205,12 +205,24 @@ const DEFAULT_REPO_ROOT = '.';
 const MINIMUM_RESOLVED_CONFIDENCE = 40;
 
 export function getInput(name: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
-  const value = env[`INPUT_${name.replace(/-/g, '_').toUpperCase()}`];
-  if (value === undefined) {
-    return undefined;
+  const normalizedName = `INPUT_${name.replace(/-/g, '_').toUpperCase()}`;
+  const runnerName = `INPUT_${name.replace(/ /g, '_').toUpperCase()}`;
+  const normalizedRaw = env[normalizedName];
+  const runnerRaw = runnerName === normalizedName ? undefined : env[runnerName];
+  const hasNormalized = normalizedRaw !== undefined;
+  const hasRunner = runnerRaw !== undefined;
+
+  if (hasNormalized && hasRunner) {
+    const normalizedValue = normalizeInputValue(normalizedRaw);
+    const runnerValue = normalizeInputValue(runnerRaw);
+    if (normalizedValue !== runnerValue) {
+      throw new Error(
+        `Conflicting values for ${name}: ${normalizedName} and ${runnerName} differ`
+      );
+    }
   }
-  const trimmed = value.trim();
-  return trimmed ? trimmed : undefined;
+
+  return normalizeInputValue(hasNormalized ? normalizedRaw : runnerRaw);
 }
 
 function normalizeInputValue(value: string | undefined): string | undefined {
