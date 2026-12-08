@@ -1,7 +1,13 @@
 // GitHub Action shell -- see runtime.ts for the core execution logic (execute, resolveInputs).
 import * as core from '@actions/core';
 
-import { actionSink, createLogger, createTelemetryContext, type Logger } from '@postman-cs/automation-core';
+import {
+  actionSink,
+  createLogger,
+  createTelemetryContext,
+  parsePostmanRegion,
+  type Logger
+} from '@postman-cs/automation-core';
 
 import { contractOutputNames, type DiscoveredService } from './contracts.js';
 import { resolveActionVersion } from './action-version.js';
@@ -92,30 +98,32 @@ export async function runAction(
     logger: actionCore
   });
   telemetry.setTeamId(resolveTelemetryTeamId(process.env));
-  const postmanApiKey = getInput('postman-api-key');
-  const postmanAccessToken = getInput('postman-access-token');
-  // Register before any phase can run: a credential that reaches the logger
-  // after the first line is a credential that already leaked once.
-  logger.addSecret(postmanApiKey);
-  logger.addSecret(postmanAccessToken);
-  if (postmanApiKey) {
-    actionCore.setSecret?.(postmanApiKey);
-  }
-  if (postmanAccessToken) {
-    actionCore.setSecret?.(postmanAccessToken);
-  }
-  const { accountType } = await logger.phase('prepare-telemetry-credentials', async () =>
-    prepareTelemetryCredentials({
-      postmanApiKey,
-      postmanAccessToken,
-      onToken: (token) => {
-        logger.addSecret(token);
-        actionCore.setSecret?.(token);
-      },
-      onWarning: (message) => actionCore.warning(message)
-    })
-  );
+  let accountType: string | undefined;
   try {
+    const postmanApiKey = getInput('postman-api-key');
+    const postmanAccessToken = getInput('postman-access-token');
+    const postmanRegion = parsePostmanRegion(getInput('postman-region'));
+    logger.addSecret(postmanApiKey);
+    logger.addSecret(postmanAccessToken);
+    if (postmanApiKey) {
+      actionCore.setSecret?.(postmanApiKey);
+    }
+    if (postmanAccessToken) {
+      actionCore.setSecret?.(postmanAccessToken);
+    }
+    const prepared = await logger.phase('prepare-telemetry-credentials', async () =>
+      prepareTelemetryCredentials({
+        postmanApiKey,
+        postmanAccessToken,
+        postmanRegion,
+        onToken: (token) => {
+          logger.addSecret(token);
+          actionCore.setSecret?.(token);
+        },
+        onWarning: (message) => actionCore.warning(message)
+      })
+    );
+    accountType = prepared.accountType;
     const result = await logger.phase('discover', async () =>
       runActionInner(actionCore, dependencies, logger)
     );

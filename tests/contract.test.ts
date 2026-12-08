@@ -55,6 +55,7 @@ const LOCKED_INPUT_ORDER = [
   'output-dir',
   'postman-api-key',
   'postman-access-token',
+  'postman-region',
   'enable-logic-apps-list-swagger',
   'require-logic-apps-native-swagger',
   'enable-app-service-scm-spec-fetch',

@@ -1,11 +1,14 @@
+import type { PostmanRegion } from '@postman-cs/automation-core';
 import { resolveTelemetryAccountType } from './credential-identity.js';
 import { AccessTokenProvider } from './token-provider.js';
-import { POSTMAN_ENDPOINT_PROFILES } from './base-urls.js';
+import { resolvePostmanTelemetryEndpoints } from './base-urls.js';
 
 export interface PrepareTelemetryCredentialsOptions {
   postmanApiKey?: string;
   postmanAccessToken?: string;
+  postmanRegion?: PostmanRegion;
   apiBaseUrl?: string;
+  iapubBaseUrl?: string;
   onToken?: (token: string) => void;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
@@ -32,6 +35,9 @@ export function resolveTelemetryTeamId(env: NodeJS.ProcessEnv): string | undefin
 export async function prepareTelemetryCredentials(
   options: PrepareTelemetryCredentialsOptions
 ): Promise<PreparedTelemetryCredentials> {
+  const endpoints = resolvePostmanTelemetryEndpoints(options.postmanRegion);
+  const apiBaseUrl = options.apiBaseUrl || endpoints.apiBaseUrl;
+  const iapubBaseUrl = options.iapubBaseUrl || endpoints.iapubBaseUrl;
   const apiKey = String(options.postmanApiKey || '').trim();
   const accessToken = String(options.postmanAccessToken || '').trim();
   if (!apiKey && !accessToken) {
@@ -50,7 +56,7 @@ export async function prepareTelemetryCredentials(
   const provider = new AccessTokenProvider({
     accessToken,
     apiKey,
-    apiBaseUrl: options.apiBaseUrl || POSTMAN_ENDPOINT_PROFILES.prod.apiBaseUrl,
+    apiBaseUrl,
     onToken: options.onToken,
     fetchImpl: boundedFetch
   });
@@ -60,13 +66,16 @@ export async function prepareTelemetryCredentials(
       try {
         await provider.refresh();
       } catch (error) {
-        // Telemetry-only path: discovery continues without account_type enrichment.
         options.onWarning?.(`postman: telemetry credential enrichment failed. ${String(error instanceof Error ? error.message : error)}`);
         return { provider };
       }
     }
 
-    const accountType = await resolveTelemetryAccountType(provider.current(), boundedFetch);
+    const accountType = await resolveTelemetryAccountType(
+      provider.current(),
+      boundedFetch,
+      iapubBaseUrl
+    );
     return {
       provider,
       ...(accountType ? { accountType } : {})

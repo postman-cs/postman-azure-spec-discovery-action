@@ -38,7 +38,7 @@ describe('CLI argument parsing', () => {
       'mode', 'subscription-id', 'resource-group', 'api-id', 'repo-url', 'repo-slug', 'git-provider', 'ref', 'sha',
       'repo-root', 'expected-service-name', 'expected-api-ids-json', 'api-filter', 'service-mapping-json',
       'repo-tag-keys-json', 'output-dir', 'max-candidates', 'dry-run', 'preflight-checks',
-      'preflight-permission-probe', 'request-timeout-ms', 'max-attempts', 'postman-api-key', 'postman-access-token'
+      'preflight-permission-probe', 'request-timeout-ms', 'max-attempts', 'postman-api-key', 'postman-access-token', 'postman-region'
     ];
     for (const name of acceptedValueFlags) expect(help).toContain(`--${name} <value>`);
     for (const name of Object.keys(action.inputs)) expect(help).toContain(`--${name} <value>`);
